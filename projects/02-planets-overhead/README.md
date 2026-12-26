@@ -1,12 +1,35 @@
-# Planets overhead
+# Project 02: Planets Overhead
 
 An interactive look at 6,488 known planets around other stars: where they are in your sky, how far away they are, and how they move.
 
 Data source: NASA Exoplanet Archive.
 
-![A 3D map of known planets around the Sun, with a long beam of planets found by the Kepler telescope](preview.png)
+**Live page:** https://fahimahmed-001.github.io/Personal-Portfolio/projects/02-planets-overhead/
 
-**Live page:** https://fahimahmed-001.github.io/Personal-Portfolio/planets-overhead/
+## Start here
+
+### Use the page
+
+Nothing to install. Open the live page in any modern browser, then:
+
+1. In **Night sky**, choose a city, date and time to see which planets are above it.
+2. Switch between **Night sky**, **3D map**, **5D view** and **Orbits** at the top.
+3. Drag to look around, and scroll or pinch to zoom.
+4. Press **Play** to watch the discoveries year by year.
+5. Select any planet for its details, or search for one by name.
+
+### Run it on your computer
+
+```bash
+git clone https://github.com/fahimahmed-001/Personal-Portfolio.git
+cd Personal-Portfolio/projects/02-planets-overhead
+python build_data.py          # rebuilds planets.csv and prints the counts below
+python -m http.server 8000    # then open http://localhost:8000
+```
+
+It needs Python 3.9 or later and no extra packages. Opening `index.html` by double-clicking won't work, because browsers block it from loading the data file.
+
+![A 3D map of known planets around the Sun, with a long beam of planets found by the Kepler telescope](preview.png)
 
 ## What you can do
 
@@ -31,15 +54,6 @@ Data source: NASA Exoplanet Archive.
 - Only the discovery year is known here, so the order within a year is random.
 - Orbits are drawn as flat circles from arbitrary starting points. Orbit sizes are calculated from each planet's period and its star's mass. Planet and star sizes are not to scale.
 - Sky positions are approximate and ignore small effects such as atmospheric bending near the horizon.
-
-## Run it yourself
-
-```bash
-python build_data.py          # rebuilds planets.csv and prints the counts above
-python -m http.server 8000    # then open http://localhost:8000
-```
-
-It needs Python 3.9 or later and no extra packages. Opening `index.html` by double-clicking won't work, because browsers block it from loading the data file.
 
 ## Files
 

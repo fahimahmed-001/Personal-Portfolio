@@ -1,12 +1,35 @@
-# Earthquake explorer
+# Project 01: Earthquake Explorer
 
 An interactive look at one month of world earthquakes: 2,471 events of about magnitude 2.5 and up, from Nov 26 to Dec 25, 2026.
 
 Data source: US Geological Survey and contributing networks.
 
-![Two 3D blocks compare earthquakes under Tonga and Fiji with those near the Rat Islands, Alaska](preview.png)
+**Live page:** https://fahimahmed-001.github.io/Personal-Portfolio/projects/01-earthquake-explorer/
 
-**Live page:** https://fahimahmed-001.github.io/Personal-Portfolio/earthquake-explorer/
+## Start here
+
+### Use the page
+
+Nothing to install. Open the live page in any modern browser, then:
+
+1. Press a ready-made comparison, such as **Tonga and Alaska**, or choose a place for each block.
+2. Drag a block to rotate it.
+3. Press **Play**, or use **Back** and **Next**, to move through the month.
+4. Select any dot, bar or map point to read its recorded values.
+
+### Run it on your computer
+
+```bash
+git clone https://github.com/fahimahmed-001/Personal-Portfolio.git
+cd Personal-Portfolio/projects/01-earthquake-explorer
+pip install pandas numpy
+python analysis.py            # prints the numbers below and rebuilds quakes.json
+python -m http.server 8000    # then open http://localhost:8000
+```
+
+Opening `index.html` by double-clicking won't work, because browsers block it from loading the data files.
+
+![Two 3D blocks compare earthquakes under Tonga and Fiji with those near the Rat Islands, Alaska](preview.png)
 
 ## What you can do
 
@@ -34,16 +57,6 @@ Data source: US Geological Survey and contributing networks.
 - Every quake within 200 km is counted, so not all are true aftershocks.
 - 661 events are listed at exactly 10 km, usually a default when depth is poorly known. The Alaska 7.4 is one of them.
 - Small quakes are recorded better in some regions than others. Use magnitude 4+ to compare regions.
-
-## Run it yourself
-
-```bash
-pip install pandas numpy
-python analysis.py            # prints the numbers above and rebuilds quakes.json
-python -m http.server 8000    # then open http://localhost:8000
-```
-
-Opening `index.html` by double-clicking won't work, because browsers block it from loading the data files.
 
 ## Files
 

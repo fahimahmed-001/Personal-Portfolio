@@ -1,2 +1,23 @@
-# Personal-Portfolio
-Personal Portfolio
+# Personal Portfolio
+
+Interactive data projects by Fahim Ahmed. Each one opens in your browser with nothing to install.
+
+## Project 01: Earthquake Explorer
+
+One month of world earthquakes, compared two places at a time in 3D. It covers 2,471 events from Nov 26 to Dec 25, 2026.
+
+[![3D blocks comparing earthquakes in two places](projects/01-earthquake-explorer/preview.png)](https://fahimahmed-001.github.io/Personal-Portfolio/projects/01-earthquake-explorer/)
+
+**[Open the live page](https://fahimahmed-001.github.io/Personal-Portfolio/projects/01-earthquake-explorer/)** · [Instructions and code](https://github.com/fahimahmed-001/Personal-Portfolio/tree/main/projects/01-earthquake-explorer)
+
+Data source: US Geological Survey and contributing networks.
+
+## Project 02: Planets Overhead
+
+6,488 known planets around other stars, shown in your night sky, on a 3D map, in a 5D plot and in orbit.
+
+[![3D map of known planets around the Sun](projects/02-planets-overhead/preview.png)](https://fahimahmed-001.github.io/Personal-Portfolio/projects/02-planets-overhead/)
+
+**[Open the live page](https://fahimahmed-001.github.io/Personal-Portfolio/projects/02-planets-overhead/)** · [Instructions and code](https://github.com/fahimahmed-001/Personal-Portfolio/tree/main/projects/02-planets-overhead)
+
+Data source: NASA Exoplanet Archive.
