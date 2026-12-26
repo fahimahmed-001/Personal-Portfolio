@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two earthquake stories</title>
+<meta name="claude:search" content="An interactive earthquake explorer for one month of world quakes. The reader puts two places side by side as rotatable 3D blocks, filters by magnitude and depth, plays or steps through time, lines up two big quakes at the same moment, and selects any dot, bar or map point to read its recorded values. Dark teal look with coral accents. Also: seismicity viewer, aftershock comparison, subduction zone 3D.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#06282d;--deep:#041c20;--line:#2b555b;--ink:#eef6f3;--soft:#a9c4c4;--a:#ff7a59;--b:#7fdbe6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+section{padding:clamp(18px,2.6vw,34px) max(4vw,16px)}section>*{max-width:1240px;margin-inline:auto}
+h1,h2{font-weight:700;line-height:1.08;margin:0 auto 8px;text-wrap:balance}h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}
+p{margin:0 0 12px;max-width:70ch}section>p{max-width:1240px;color:var(--soft)}
+canvas{display:block;width:100%}
+.stage{position:relative;background:var(--deep);border-radius:6px;overflow:hidden}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-block:10px}
+button,select{font:500 16px/1.1 Archivo,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg);border:1px solid #5d878b;border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer;max-width:100%}
+select{padding-right:6px}button:hover:not(:disabled),select:hover{border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--deep);border-color:var(--ink)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+label{display:inline-flex;align-items:center;gap:8px;color:var(--soft);font-size:15px}
+input[type=range]{height:44px;accent-color:var(--a);margin:0}input[type=checkbox]{width:20px;height:20px;accent-color:var(--a)}
+.tip{position:absolute;pointer-events:none;background:#eef6f3;color:#06282d;font-size:14px;line-height:1.35;padding:7px 10px;border-radius:4px;max-width:220px;display:none;z-index:2}
+.note{font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.pair.one{grid-template-columns:minmax(0,1fr)}.pair.one #pb .stage{display:none}
+.head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.head b{font-size:22px;width:20px}.head .pl{flex:1 1 170px}.head .sm{flex:1 1 96px}
+#pa b{color:var(--a)}#pb b{color:var(--b)}
+.pane{height:clamp(300px,50vh,470px);cursor:grab;touch-action:pan-y}.pane:active{cursor:grabbing}
+.ramp{width:110px;height:10px;display:inline-block;border-radius:2px;margin:0 8px}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;color:var(--soft);align-items:center}
+.ring{display:inline-block;width:11px;height:11px;border:2px solid #ffe9a8;border-radius:50%;margin-right:7px;vertical-align:-1px}
+@media(max-width:860px){.pane{height:320px}}
+@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr)}.pane{height:300px}}
+#msg{color:var(--soft);padding:12px 0}
+</style>
+<section>
+<h1>Explore a month of earthquakes, two places at a time</h1>
+<p>Choose a place for each block, then play, step or filter. Drag to rotate. Select any dot, bar or map point to read its values.</p>
+<div class="ctl" id="pre"><span class="note">Start with</span><button data-p="stories">Tonga and Alaska</button><button data-p="slab">Two sinking plates</button><button data-p="small">Big and small aftershocks</button></div>
+<div id="msg" role="status">Loading quakes…</div>
+<div class="pair" id="pair">
+<div id="pa"><div class="head"><b>A</b><select id="a-place" class="pl" aria-label="Place for block A"></select><select id="a-r" class="sm" aria-label="Radius of block A"></select><select id="a-m" class="sm" aria-label="Magnitudes in block A"></select></div><div class="stage"><canvas class="pane" id="ca" tabindex="0" role="img" aria-label="3D block A. Arrow keys rotate."></canvas><div class="tip" id="ta"></div></div></div>
+<div id="pb"><div class="head"><b>B</b><select id="b-place" class="pl" aria-label="Place for block B"></select><select id="b-r" class="sm" aria-label="Radius of block B"></select><select id="b-m" class="sm" aria-label="Magnitudes in block B"></select></div><div class="stage"><canvas class="pane" id="cb" tabindex="0" role="img" aria-label="3D block B. Arrow keys rotate."></canvas><div class="tip" id="tb"></div></div></div>
+</div>
+<div class="ctl" id="views"><button data-v="0,90">Flat map</button><button data-v="38,24">3D block</button><button data-v="20,0">Side on</button><button id="spin" aria-pressed="false">Spin</button>
+<label>Colour by <select id="colr"><option value="depth">Depth</option><option value="time">Time</option><option value="mag">Magnitude</option></select></label></div>
+<div class="key"><span><span id="k0"></span><i class="ramp" id="ramp"></i><span id="k1"></span></span><span><i class="ring"></i>Listed at exactly 10 km, usually a default depth</span><span>White circle: biggest quake in the block</span></div>
+</section>
+<style>
+#time{background:var(--deep);position:sticky;bottom:0;z-index:5;padding-block:8px;border-top:1px solid var(--line)}
+#time .ctl{margin-block:2px}#opts{background:var(--deep);padding-block:0 12px}#clock{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;min-width:12.5em}
+#play{background:var(--a);border-color:var(--a);color:#2a0b02;font-weight:700;min-width:92px}
+#scrub{flex:1 1 160px}
+@media(max-width:700px){#time{position:static}}
+</style>
+<section id="time">
+<div class="ctl"><button id="play">Play</button><button id="prev" aria-label="Step back">‹ Back</button><button id="next" aria-label="Step forward">Next ›</button><input type="range" id="scrub" min="0" max="2000" value="2000" aria-label="Time"><span id="clock"></span></div>
+</section>
+<section id="opts"><div class="ctl" style="margin:0"><label>Step by <select id="step"><option value="q">one quake</option><option value="6">6 hours</option><option value="24">1 day</option></select></label>
+<label>Each second plays <select id="speed"><option value="1">1 hour</option><option value="6">6 hours</option><option value="24">1 day</option><option value="72">3 days</option></select></label>
+<label>Show <select id="win"><option value="all">everything so far</option><option value="24">only the last 24 hours</option></select></label>
+<label>Clock <select id="clk"><option value="cal">calendar date</option><option value="big">time from each block’s biggest quake</option></select></label></div>
+</section>
+<style>
+.work{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px}
+#cc{height:300px;cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}td,th{padding:5px 8px 5px 0;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:top}th{color:var(--soft)}
+#cmp td,#cmp thead th{text-align:right}#cmp thead th{font-weight:700;font-size:16px}#cmp thead th:first-child{text-align:left}#cmp thead th:nth-child(2){color:var(--a)}#cmp thead th:nth-child(3){color:var(--b)}
+#sel h2{font-size:24px}#sel a{color:var(--b)}
+.lst{display:flex;flex-direction:column;gap:6px;margin-top:10px}.lst button{text-align:left;font-size:15px;padding-block:8px}
+#gap{background:var(--deep);padding:10px 12px;border-radius:4px;margin-top:10px}#gap:empty{display:none}
+@media(max-width:700px){.work{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section>
+<div class="work">
+<div>
+<div class="ctl" style="margin-top:0"><label>Chart <select id="chart"><option value="day">Quakes per day</option><option value="depth">Depth over time</option><option value="mag">Magnitude over time</option><option value="gr">How many quakes of each size or bigger</option></select></label><label><input type="checkbox" id="share">Compare as % of each block</label></div>
+<div class="stage"><canvas id="cc" role="img" aria-label="Chart comparing blocks A and B"></canvas></div>
+<table id="cmp" style="margin-top:14px"><thead><tr><th>Shown now</th><th>A</th><th>B</th></tr></thead><tbody></tbody></table>
+</div>
+<div id="sel" aria-live="polite"></div>
+</div>
+</section>
+<style>#world{background:var(--deep)}#cw{height:auto;aspect-ratio:2.35;cursor:crosshair}#world .stage{background:var(--bg)}</style>
+<section id="world">
+<h2>Pick any place on Earth</h2>
+<div class="ctl"><label>Selecting the map <select id="mapdo"><option value="read">reads a quake</option><option value="a">moves block A</option><option value="b">moves block B</option></select></label>
+<label>Depth from <input type="range" id="lo" min="0" max="700" step="10" value="0" style="width:110px"> to <input type="range" id="hi" min="0" max="700" step="10" value="700" style="width:110px"> <span id="dl" style="min-width:7em"></span></label>
+<label><input type="checkbox" id="no10">Hide default 10 km depths</label></div>
+<div class="stage"><canvas id="cw" role="img" aria-label="World map of all quakes in the file, with the outlines of blocks A and B"></canvas><div class="tip" id="tw"></div></div>
+<p class="note" style="margin-top:12px">Depth settings apply to the blocks, chart, table and map. A block counts every quake within its radius, so not all are aftershocks. Small quakes are recorded far better in some places, such as Alaska and California, so compare magnitude 4+ between regions. Jumps in small quakes, like Alaska on Dec 2 (103 quakes, 7 of magnitude 4+), probably reflect recording and cataloguing. Blocks have no vertical stretch. Coastlines: Natural Earth.</p>
+<p style="margin-top:14px"><b>Data credit:</b> The US Geological Survey’s list of earthquakes of magnitude 2.5 and above, a spreadsheet file (2.5_month.csv), Nov 26 to Dec 25, 2026, times in UTC. Source: US Geological Survey and contributing networks. <a style="color:var(--b)" href="https://earthquake.usgs.gov/">earthquake.usgs.gov</a></p>
+</section>
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,FONT='Archivo,"Helvetica Neue",Arial,sans-serif',D=Math.PI/180,RE=6371,T00=Date.UTC(2026,10,26),HR=36e5,END=720;
+// quake columns
+const H=0,LO=1,LA=2,Z=3,M=4,MT=5,NST=6,GAP=7,RMS=8,HE=9,ZE=10,ME=11,ST=12,ID=13,PL=14,TY=15,NET=16,D10=17;
+let E=[],LAND=[],ISLE=[];
+const PLACES=[['tonga','Tonga and Fiji',-177.6,-20,800],['al','Rat Islands, Alaska (7.4)',176.8881,51.8675,200],['jp','East of Hokkaido, Japan (7.1)',147.6085,44.0264,200],['mx','Chiapas, Mexico (6.8)',-93.6344,16.4652,200],['ka','Kamchatka, Russia (6.7)',157.9814,53.6813,200],['jpw','Japan, wide',142,38,800],['cl','Northern Chile',-70,-24,800],['bd','Banda Sea, Indonesia',127,-6,800],['ck','Southern Alaska',-151,61.5,400],['pr','Puerto Rico',-66.5,18.3,200],['hw','Hawaii',-155.4,19.4,200],['ca','California',-119,36.5,400],['tx','Texas and New Mexico',-104,32,200]];
+const RAD=[75,200,400,800],MAGS=[['all','All sizes',0,99],['lt4','Below 4',0,3.9999],['4','4 and up',4,99],['5','5 and up',5,99]];
+const place=(k,r,m)=>{const p=PLACES.find(p=>p[0]===k);return{k,lo:p[2],la:p[3],r:r||p[4],m:m||'all'}};
+const DEF={a:null,b:null,yaw:38,pit:24,col:'depth',T:END,step:'q',speed:'24',win:'all',clk:'cal',chart:'day',share:false,mapdo:'read',lo:0,hi:700,no10:false,sel:null,bin:null,pin:null};
+const PRE={stories:()=>({a:place('tonga'),b:place('al'),yaw:38,pit:24,chart:'depth'}),slab:()=>({a:place('tonga'),b:place('jpw'),yaw:20,pit:0,chart:'depth'}),small:()=>({a:place('al',75,'lt4'),b:place('al',75,'4'),yaw:0,pit:90,chart:'day',speed:'24'})};
+let S,run=false,last=0,spin=false,goal=null,drag=null,R={a:null,b:null},range=[0,END],hov=null;
+
+const fit=c=>{const d=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight,a=Math.round(w*d),b=Math.round(h*d);if(c.width!==a||c.height!==b){c.width=a;c.height=b}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return[g,w,h]};
+const text=(g,s,x,y,o={})=>{g.font=(o.w||500)+' '+(o.s||13)+'px '+FONT;g.textAlign=o.a||'left';g.textBaseline='middle';if(o.halo){g.lineJoin='round';g.lineWidth=4;g.strokeStyle=o.halo;g.strokeText(s,x,y)}g.fillStyle=o.c||'#a9c4c4';g.fillText(s,x,y)};
+const el=(t,s,p={})=>{const e=document.createElement(t);if(s!=null)e.textContent=s;return Object.assign(e,p)};
+const dist=(a,b,c,d)=>{const p=b*D,q=d*D,u=Math.sin((q-p)/2)**2+Math.cos(p)*Math.cos(q)*Math.sin((c-a)*D/2)**2;return 2*RE*Math.asin(Math.min(1,Math.sqrt(u)))};
+// local flat projection, km east and north of the block's centre
+const proj=(c,lo,la)=>{const s=dist(c.lo,c.la,lo,la),dl=(lo-c.lo)*D,p=c.la*D,q=la*D,az=Math.atan2(Math.sin(dl)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(dl));return[s*Math.sin(az),s*Math.cos(az)]};
+const fmt=new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),dfm=new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric'});
+const when=h=>fmt.format(T00+h*HR)+' UTC';
+const dur=h=>{const a=Math.abs(h);return a<1?Math.round(a*60)+' min':a<48?a.toFixed(1)+' hours':(a/24).toFixed(1)+' days'};
+const RAMP=[[255,233,168],[255,154,92],[240,86,127],[169,135,255]],rgb=f=>{const t=Math.max(0,Math.min(1,f))*3,i=Math.min(2,Math.floor(t)),k=t-i;return'rgb('+RAMP[i].map((v,j)=>Math.round(v+(RAMP[i+1][j]-v)*k)).join()+')'};
+const colour=(q,u)=>S.col==='depth'?rgb(q[Z]/600):S.col==='time'?rgb((u-range[0])/(range[1]-range[0])):rgb((q[M]-2.5)/4);
+const rad=(m,k=1)=>(1.7+Math.pow(Math.max(0,m-2.4),1.35)*1.75)*k;
+const okD=q=>q[Z]>=S.lo-(S.lo===0?9:0)&&q[Z]<=S.hi&&!(S.no10&&q[D10]);
+const okM=(q,s)=>{const m=MAGS.find(m=>m[0]===s.m);return q[M]>=m[2]&&q[M]<=m[3]};
+
+const clipRing=(r,x0,x1,y0,y1)=>{let P=[];for(let i=0;i<r.length;i+=2)P.push([r[i],r[i+1]]);for(const[ax,lim,sg]of[[0,x0,1],[0,x1,-1],[1,y0,1],[1,y1,-1]]){const O=[],n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],ia=(a[ax]-lim)*sg>=0,ib=(b[ax]-lim)*sg>=0;if(ia)O.push(a);if(ia!==ib){const t=(lim-a[ax])/(b[ax]-a[ax]);O.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}P=O;if(P.length<3)return null}return P};
+const unwrap=r=>{for(let i=1;i<r.length;i+=2)if(r[i]<-85)return r;let k=0;const o=[...r];for(let i=2;i<r.length;i+=2){const d=r[i]-r[i-2];if(d>180)k-=360;else if(d<-180)k+=360;o[i]=r[i]+k}return o};
+// what each block holds: recomputed when its place, size or filters change
+function build(k){
+ const s=S[k];if(!s){R[k]=null;return}
+ const pts=[];let big=null;for(let i=0;i<E.length;i++){const q=E[i];if(dist(s.lo,s.la,q[LO],q[LA])<=s.r+1e-6){if(!big||q[M]>big[M])big=q;pts.push([i,...proj(s,q[LO],q[LA])])}}
+ const off=S.clk==='big'&&big?big[H]:0;
+ const all=pts.map(([i,x,y])=>({i,q:E[i],x,y,u:E[i][H]-off}));
+ const key=[s.lo,s.la,s.r].join();let land=R[k]&&R[k].key===key?R[k].land:null;
+ if(!land){land=[];const dy=s.r*1.5/111.2,dx=Math.min(175,dy/Math.max(.08,Math.cos(Math.min(88,Math.abs(s.la)+dy*.6)*D))),near=ISLE.length&&((s.la>50&&s.la<53.5&&Math.abs(((s.lo+360)%360)-177)<4)||(s.la<-14&&s.la>-26&&Math.abs(((s.lo+360)%360)-182)<7));
+  for(const r of near?ISLE:LAND)for(const sh of[-720,-360,0,360,720]){const c=clipRing(r,s.lo-dx-sh,s.lo+dx-sh,Math.max(-89,s.la-dy),Math.min(89,s.la+dy));if(c)land.push(c.map(p=>proj(s,p[0]+sh,p[1])))}}
+ const deep=all.reduce((m,o)=>Math.max(m,o.q[Z]),0);
+ R[k]={key,s,all,pts:all.filter(o=>okD(o.q)&&okM(o.q,s)),big,off,land,zb:Math.max(s.r*.35,Math.ceil(deep/50)*50+10)};
+}
+function rebuild(keepT){
+ build('a');build('b');const us=[];for(const k of'ab')if(R[k])us.push([-R[k].off,END-R[k].off]);
+ range=S.clk==='big'?[Math.max(-240,Math.min(...us.map(u=>u[0]))),Math.max(...us.map(u=>u[1]))]:[0,END];
+ if(!keepT)S.T=range[1];S.T=Math.max(range[0],Math.min(range[1],S.T));
+}
+const live=o=>o.u<=S.T+1e-6&&(S.win==='all'||o.u>S.T-24);
+const inData=(k)=>S.T<=END-R[k].off+1e-6;
+
+// ---- the two blocks
+const shown={a:[],b:[],w:[],c:[]};
+function block(k){
+ const c=$('c'+k),B=R[k];if(!B||!c.clientWidth)return;const[g,W,HH]=fit(c),r=B.s.r,zb=B.zb,cs=Math.cos(S.yaw*D),sn=Math.sin(S.yaw*D),cp=Math.cos(S.pit*D),sp=Math.sin(S.pit*D);
+ const C=[[-r,-r],[r,-r],[r,r],[-r,r]],rot=(x,y,z)=>{const a=x*cs-y*sn,b=x*sn+y*cs,w=z+zb/2;return[a,w*cp+b*sp,b*cp-w*sp]};
+ let mx=1,my=1;for(const z of[0,-zb])for(const p of C){const q=rot(...p,z);mx=Math.max(mx,Math.abs(q[0]));my=Math.max(my,Math.abs(q[1]))}
+ const f=Math.min((W/2-(W<420?53:60))/mx,(HH/2-30)/my),P=(x,y,z)=>{const q=rot(x,y,z);return[W/2+q[0]*f,HH/2-q[1]*f,q[2]]};
+ const path=(pts,cl)=>{g.beginPath();pts.forEach((p,i)=>{const s=P(...p);i?g.lineTo(s[0],s[1]):g.moveTo(s[0],s[1])});if(cl)g.closePath()};
+ const step=zb>450?200:zb>220?100:zb>100?50:25,lev=[];for(let z=0;z<=zb;z+=step)lev.push(z);
+ g.lineWidth=1;g.strokeStyle='#2b555b';
+ [[0,-1],[1,0],[0,1],[-1,0]].forEach(([nx,ny],i)=>{if(S.pit>80||nx*sn+ny*cs<=.02)return;const a=C[i],b=C[(i+1)%4];path([[...a,0],[...b,0],[...b,-zb],[...a,-zb]],1);g.fillStyle='#0b343a';g.fill();for(const z of lev){path([[...a,-z],[...b,-z]]);g.stroke()}});
+ path(C.map(p=>[...p,-zb]),1);g.stroke();for(const p of C){path([[...p,0],[...p,-zb]]);g.stroke()}
+ path(C.map(p=>[...p,0]),1);g.fillStyle='rgba(80,170,175,'+(.1+.1*sp)+')';g.fill();
+ if(sp>.02){g.save();g.clip();g.fillStyle='#d9e6cf';for(const L of B.land){path(L.map(p=>[p[0],p[1],0]),1);g.globalAlpha=S.pit>60?.55:.8;g.fill()}g.restore();g.globalAlpha=1}
+ path(C.map(p=>[...p,0]),1);g.strokeStyle='#7fb0b2';g.lineWidth=1.3;g.stroke();
+ const small=(W<420?.8:1),out=[];
+ for(const o of B.pts){if(!live(o))continue;const s=P(o.x,o.y,-o.q[Z]);out.push({i:o.i,o,x:s[0],y:s[1],d:s[2],r:rad(o.q[M],small)})}
+ out.sort((a,b)=>b.d-a.d);shown[k]=out;const sp1=+S.speed*.9;
+ for(const s of out){const q=s.o.q,cl=colour(q,s.o.u),age=run?(S.T-s.o.u)/sp1:1;g.beginPath();g.arc(s.x,s.y,s.r,0,7);if(q[D10]&&S.col==='depth'){g.globalAlpha=1;g.fillStyle='rgba(4,28,32,.6)';g.fill();g.lineWidth=1.8;g.strokeStyle=cl;g.stroke()}else{g.globalAlpha=.88;g.fillStyle=cl;g.fill();g.globalAlpha=1;g.lineWidth=.8;g.strokeStyle='#041c20';g.stroke()}
+  if(age<1&&!calm){g.globalAlpha=1-age;g.beginPath();g.arc(s.x,s.y,s.r+age*(6+q[M]*4),0,7);g.lineWidth=2;g.strokeStyle='#fff';g.stroke();g.globalAlpha=1}}
+ const mark=(i,c2,w,ex)=>{const s=out.find(s=>s.i===i);if(s){g.beginPath();g.arc(s.x,s.y,s.r+ex,0,7);g.lineWidth=w;g.strokeStyle=c2;g.stroke()}return s};
+ const bi=E.indexOf(B.big),bs=mark(bi,'#fff',2.5,3);if(bs)text(g,'Magnitude '+B.big[M].toFixed(1),bs.x,bs.y-bs.r-14,{c:'#fff',a:'center',w:700,halo:'#041c20'});
+ if(S.pin!=null)mark(S.pin,'#ffd84a',3,6);if(S.sel!=null){const s=mark(S.sel,'#fff',2,8);if(s){g.beginPath();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(s.x+a*(s.r+8),s.y+b*(s.r+8));g.lineTo(s.x+a*(s.r+16),s.y+b*(s.r+16))}g.stroke()}}
+ if(S.pit<75){const e=C.map(p=>[P(...p,0)[0],p]).sort((a,b)=>a[0]-b[0])[0][1];const room=step*f*cp>13;for(const z of room?lev:[0,lev[lev.length-1]]){const s=P(...e,-z);text(g,z+(z||1?' km':''),s[0]-5,s[1],{a:'right',s:W<420?12:13})}}
+ const o=P(0,0,0);for(const[t,x,y]of[['South',0,-r],['East',r,0],['North',0,r],['West',-r,0]]){if(S.pit<12&&(t==='North'||t==='South'))continue;const p=P(x,y,0),dx=p[0]-o[0],dy=p[1]-o[1],l=Math.hypot(dx,dy);if(l<50)continue;const sd=S.pit>75&&Math.abs(dx)/l>.8;text(g,t,p[0]+(sd?Math.sign(dx)*22:dx/l*14),p[1]+(sd?0:dy>=0?13:-13),{a:'center',halo:'#041c20'})}
+ text(g,out.length+(out.length===1?' quake':' quakes'),10,HH-14,{c:'#eef6f3',w:700,s:15,halo:'#041c20'});
+ if(!inData(k))text(g,'Past the end of the file',W-10,HH-14,{a:'right',c:'#ffd84a',halo:'#041c20'});
+}
+
+// ---- chart
+const CA='#ff7a59',CB='#7fdbe6';let marks=[];
+function chart(){
+ const[g,W,HH]=fit($('cc')),L=58,B=HH-36,Tp=18,Rr=W-14,[r0,r1]=range,X=u=>L+(u-r0)/(r1-r0)*(Rr-L);marks=[];
+ const ks=['a','b'].filter(k=>R[k]),cl={a:CA,b:CB},tot={};for(const k of ks)tot[k]=Math.max(1,R[k].pts.length);
+ const unit=S.share?' %':'',val=(k,n)=>S.share?n/tot[k]*100:n;
+ const nice=m=>{const p=Math.pow(10,Math.floor(Math.log10(m||1)));for(const x of[1,2,2.5,5,10])if(x*p>=m)return x*p;return m};
+ const timeAx=()=>{const cal=S.clk==='cal',st=W<430?240:cal?120:(r1-r0)>400?120:48;for(let u=cal?0:Math.ceil(r0/st)*st;u<=r1;u+=st){const x=X(u);g.fillStyle='#1b4147';g.fillRect(x,Tp,1,B-Tp);if(cal&&u>=END)continue;text(g,cal?dfm.format(T00+u*HR):u===0?'Biggest':(u>0?'+':'−')+Math.abs(u/24)+' d',Math.max(L+4,x),B+16,{a:x<L+20?'left':'center'})}};
+ const cur=()=>{if(S.T<r1){g.fillStyle='#fff';g.fillRect(X(S.T)-1,Tp-6,2,B-Tp+6)}};
+ const yAx=(Y,vs,lab)=>{for(const v of vs){g.fillStyle='#24494e';g.fillRect(L,Y(v),Rr-L,1);text(g,lab?lab(v):v+unit,L-7,Y(v),{a:'right'})}};
+ if(S.chart==='day'){
+  const b0=Math.floor(r0/24),n=Math.ceil(r1/24)-b0,cn={};let mx=0;for(const k of ks){cn[k]=Array.from({length:n},()=>[0,0]);for(const o of R[k].pts){const i=Math.min(n-1,Math.floor(o.u/24)-b0);if(i<0)continue;cn[k][i][1]++;if(o.u<=S.T)cn[k][i][0]++}for(const c of cn[k])mx=Math.max(mx,val(k,c[1]))}
+  mx=nice(Math.max(mx,S.share?5:4));const Y=v=>B-v/mx*(B-Tp);timeAx();yAx(Y,[0,mx/4,mx/2,mx*3/4,mx].filter(v=>S.share||v%1===0));
+  const bw=(X(24)-X(0)),w=Math.max(1.5,(bw-2)/ks.length);ks.forEach((k,j)=>cn[k].forEach((c,i)=>{const x=X((i+b0)*24)+1+j*w;if(x<L-1||!c[1])return;g.fillStyle=cl[k];g.globalAlpha=.25;g.fillRect(x,Y(val(k,c[1])),w-.5,B-Y(val(k,c[1])));g.globalAlpha=1;g.fillRect(x,Y(val(k,c[0])),w-.5,B-Y(val(k,c[0])));
+   if(S.bin&&S.bin.t==='day'&&S.bin.k===k&&S.bin.v===i+b0){g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(x-1,Y(val(k,c[1]))-1,w+1.5,B-Y(val(k,c[1]))+1)}
+   marks.push({x0:x,x1:x+w,y0:Math.min(Y(val(k,c[1])),B-14),y1:B,bin:{t:'day',k,v:i+b0}})}));cur();
+ }else if(S.chart==='gr'){
+  const lo=2.5,hi=7.5,x=m=>L+(m-lo)/(hi-lo)*(Rr-L),ser={};let mx=1;for(const k of ks){const v=R[k].pts.filter(live).map(o=>o.q[M]);ser[k]=[];for(let i=0;i<=50;i++){const m=+(lo+i*.1).toFixed(1),c=v.filter(z=>z>=m-.0001).length;if(c)ser[k].push([m,c]);mx=Math.max(mx,c)}}
+  const top=S.share?100:nice(mx),bot=S.share?.1:.8,Y=v=>B-Math.log(v/bot)/Math.log(top/bot)*(B-Tp);yAx(Y,(S.share?[.1,1,10,100]:[1,10,100,1000]).filter(v=>v<=top));for(let m=3;m<=7;m++){g.fillStyle='#1b4147';g.fillRect(x(m),Tp,1,B-Tp);text(g,(m===3?'Magnitude ':'')+m+'+',x(m),B+16,{a:'center'})}
+  const den=k=>Math.max(1,R[k].pts.filter(live).length);for(const k of ks){const d=den(k),yy=c=>Y(Math.max(bot,S.share?c/d*100:c));g.beginPath();ser[k].forEach(([m,c],i)=>i?g.lineTo(x(m),yy(c)):g.moveTo(x(m),yy(c)));g.strokeStyle=cl[k];g.lineWidth=2;g.stroke();for(const[m,c]of ser[k]){const s=S.bin&&S.bin.t==='gr'&&S.bin.k===k&&S.bin.v===m;g.beginPath();k==='a'?g.arc(x(m),yy(c),s?6:3.2,0,7):g.rect(x(m)-(s?6:3),yy(c)-(s?6:3),s?12:6,s?12:6);g.fillStyle=s?'#fff':cl[k];g.fill();marks.push({x:x(m),y:yy(c),bin:{t:'gr',k,v:m}})}}
+ }else{
+  const dp=S.chart==='depth';let mx=dp?Math.max(20,...ks.map(k=>R[k].pts.reduce((m,o)=>Math.max(m,o.q[Z]),0))):7.6;mx=dp?Math.ceil(mx/(mx>200?200:40))*(mx>200?200:40):mx;const Y=dp?v=>Tp+4+Math.max(0,v)/mx*(B-Tp-8):v=>B-(v-2.3)/(mx-2.3)*(B-Tp);timeAx();yAx(Y,dp?[0,mx/4,mx/2,mx*3/4,mx]:[3,4,5,6,7],dp?v=>Math.round(v)+' km':v=>v);
+  for(const k of ks)for(const o of R[k].pts){if(o.u<r0)continue;const x=X(o.u),y=Y(o.q[dp?Z:M]),on=live(o);g.globalAlpha=on?.8:.13;g.fillStyle=cl[k];g.beginPath();const r=dp?1.5+Math.max(0,o.q[M]-2.5)*1.3:3;k==='a'?g.arc(x,y,r,0,7):g.rect(x-r*.9,y-r*.9,r*1.8,r*1.8);g.fill();if(on)marks.push({x,y,i:o.i});if(o.i===S.sel){g.globalAlpha=1;g.beginPath();g.arc(x,y,r+5,0,7);g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}}
+  g.globalAlpha=1;cur();
+ }
+ text(g,S.chart==='day'?(S.clk==='cal'?'Per UTC day':'Per 24 hours'):S.chart==='gr'?'Number at or above, log scale':'',L,8,{});ks.forEach((k,j)=>{const x=Rr-70+j*40;g.fillStyle=cl[k];g.beginPath();k==='a'?g.arc(x,8,5,0,7):g.rect(x-5,3,10,10);g.fill();text(g,k.toUpperCase(),x+9,8,{c:'#eef6f3',w:700})});
+}
+
+// ---- world map, centred on the Pacific
+let base=null;const wx=(lo,W)=>((lo+360-20)%360)/360*W,LAT0=80,LAT1=-73,wy=(la,HH)=>(LAT0-la)/(LAT0-LAT1)*HH;
+function world(){
+ const c=$('cw');if(!c.clientWidth||!c.clientHeight)return;const[g,W,HH]=fit(c);if(!base||base.width!==c.width||base.n!==LAND.length){base=document.createElement('canvas');base.width=c.width;base.height=c.height;base.n=LAND.length;const b=base.getContext('2d');b.scale(c.width/W,c.height/HH);b.fillStyle='#2c5a5c';for(const r of LAND)for(const sh of[-360,0,360,720]){const q=clipRing(r,20-sh,380-sh,-85,85);if(!q)continue;b.beginPath();q.forEach((p,i)=>{const x=(p[0]+sh-20)/360*W,y=wy(p[1],HH);i?b.lineTo(x,y):b.moveTo(x,y)});b.fill()}}
+ g.drawImage(base,0,0,W,HH);shown.w=[];const k=W<560?.5:.72,t=S.clk==='cal'?S.T:END;
+ for(let i=0;i<E.length;i++){const q=E[i];if(q[H]>t)break;if(!okD(q)||(S.win!=='all'&&S.clk==='cal'&&q[H]<=t-24))continue;const x=wx(q[LO],W),y=wy(q[LA],HH),r=rad(q[M],k);g.globalAlpha=.75;g.fillStyle=S.col==='time'?rgb(q[H]/END):colour(q,0);g.beginPath();g.arc(x,y,r,0,7);g.fill();shown.w.push({i,x,y,r})}
+ g.globalAlpha=1;for(const j of['a','b']){const s=S[j];if(!s)continue;g.beginPath();let px=null;for(let a=0;a<=360;a+=6){const d=s.r/RE,p=s.la*D,la=Math.asin(Math.sin(p)*Math.cos(d)+Math.cos(p)*Math.sin(d)*Math.cos(a*D)),lo=s.lo+Math.atan2(Math.sin(a*D)*Math.sin(d)*Math.cos(p),Math.cos(d)-Math.sin(p)*Math.sin(la))/D,x=wx(lo,W),y=wy(la/D,HH);px===null||Math.abs(x-px)>W/2?g.moveTo(x,y):g.lineTo(x,y);px=x}g.strokeStyle=j==='a'?CA:CB;g.lineWidth=2.5;g.stroke();const same=j==='b'&&S.a&&S.a.lo===s.lo&&S.a.la===s.la;text(g,j.toUpperCase(),wx(s.lo,W)+(same?14:0),wy(s.la,HH)-Math.max(10,s.r/111*HH/(LAT0-LAT1))-11,{c:j==='a'?CA:CB,w:700,s:17,a:'center',halo:'#041c20'})}
+ if(S.sel!=null){const q=E[S.sel];g.beginPath();g.arc(wx(q[LO],W),wy(q[LA],HH),11,0,7);g.strokeStyle='#fff';g.lineWidth=2.5;g.stroke()}
+}
+
+// ---- words and numbers
+const med=v=>{if(!v.length)return null;v=[...v].sort((a,b)=>a-b);const n=v.length;return n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2};
+function table(){
+ const f=k=>{const B=R[k];if(!B)return['','','','','',''];const v=B.pts.filter(live),bh=B.big?B.big[H]-B.off:0,seen=B.big&&S.T>=bh-1e-6;return[v.length,v.filter(o=>o.q[M]>=4).length,v.length?v.reduce((m,o)=>Math.max(m,o.q[M]),0).toFixed(1):'–',v.length?Math.round(med(v.map(o=>o.q[Z])))+' km':'–',v.length?Math.round(v.reduce((m,o)=>Math.max(m,o.q[Z]),0))+' km':'–',seen?v.filter(o=>o.u>bh+1e-6).length:'not yet']},a=f('a'),b=f('b');
+ $('cmp').tBodies[0].replaceChildren(...['Quakes','Magnitude 4 and up','Largest magnitude','Middle (median) depth','Deepest','Quakes after the biggest one'].map((t,i)=>{const r=el('tr');r.append(el('th',t),el('td',a[i]),el('td',b[i]));return r}));
+}
+const depthT=q=>q[D10]?'10 km (likely a default)':q[Z]+' km'+(q[ZE]!=null?' ± '+q[ZE]:'');
+function detail(){
+ const d=$('sel');d.replaceChildren();
+ if(S.bin){const b=S.bin,B=R[b.k];if(!B){S.bin=null;return detail()}const v=B.pts.filter(o=>b.t==='day'?Math.floor(o.u/24)===b.v:live(o)&&o.q[M]>=b.v-.0001).sort((x,y)=>y.q[M]-x.q[M]);
+  d.append(el('h2','Block '+b.k.toUpperCase()+', '+(b.t==='day'?(S.clk==='cal'?dfm.format(T00+b.v*864e5):b.v>=0?'day '+(b.v+1)+' after its biggest quake':-b.v+(b.v===-1?' day':' days')+' before its biggest quake'):'magnitude '+b.v.toFixed(1)+' and up')),el('p',v.length+(v.length===1?' quake, ':' quakes, ')+v.filter(o=>o.q[M]>=4).length+' of magnitude 4 or more. '+(v.length>6?'The six largest:':'')));
+  const l=el('div',null,{className:'lst'});for(const o of v.slice(0,6))l.append(el('button',o.q[M].toFixed(1)+' · '+Math.round(o.q[Z])+' km deep · '+when(o.q[H]),{onclick:()=>pick(o.i)}));d.append(l);return}
+ if(S.sel==null){d.append(el('h2','Nothing selected yet'),el('p','Select a dot in a block, on the chart or on the map. Every value recorded for that quake appears here. Next › also reads quakes one at a time.'));return}
+ const q=E[S.sel],n=(v,u='')=>v==null?'Not given':v+u;d.append(el('h2','Magnitude '+q[M].toFixed(1)),el('p',q[PL]));
+ const t=el('table'),row=(a,b)=>{const r=el('tr');r.append(el('th',a),el('td',b));t.append(r)};
+ row('Time',when(q[H]));row('Depth',depthT(q));row('Magnitude',q[M]+(q[ME]!=null?' ± '+q[ME]:'')+' ('+q[MT]+')');row('Location',Math.abs(q[LA]).toFixed(2)+'°'+(q[LA]<0?'S':'N')+', '+Math.abs(q[LO]).toFixed(2)+'°'+(q[LO]<0?'W':'E')+(q[HE]!=null?', ± '+q[HE]+' km':''));row('Readings used',n(q[NST]));row('Widest gap between stations',n(q[GAP],'°'));row('Timing misfit',n(q[RMS],' s'));row('Status',q[ST]+(q[TY]!=='earthquake'?', '+q[TY]:''));row('Network and ID',q[NET]+', '+q[ID]);
+ for(const k of'ab'){const B=R[k];if(B&&B.big!==q&&B.all.some(o=>o.i===S.sel)){const h=q[H]-B.big[H];row('From block '+k.toUpperCase()+'’s biggest',dur(h)+(h<0?' before, ':' after, ')+Math.round(dist(q[LO],q[LA],B.big[LO],B.big[LA]))+' km away')}}
+ d.append(t);const c=el('div',null,{className:'ctl'});c.append(el('button',S.pin===S.sel?'Unpin':'Pin to compare',{onclick:()=>{S.pin=S.pin===S.sel?null:S.sel;draw(1)}}),el('button','Centre A here',{onclick:()=>move('a',q)}),el('button','Centre B here',{onclick:()=>move('b',q)}));d.append(c);
+ const g=el('div',null,{id:'gap'});if(S.pin!=null&&S.pin!==S.sel){const p=E[S.pin],km=dist(p[LO],p[LA],q[LO],q[LA]);g.textContent='Compared with the pinned '+p[M].toFixed(1)+' ('+when(p[H])+'): '+dur(q[H]-p[H])+(q[H]>=p[H]?' later, ':' earlier, ')+Math.round(km)+' km away on the map, '+Math.round(Math.abs(q[Z]-p[Z]))+' km '+(q[Z]>=p[Z]?'deeper':'shallower')+'.'}else if(S.pin!=null)g.textContent='Pinned. Now select another quake.';d.append(g);
+}
+function ui(){
+ for(const k of'ab'){const s=S[k];$(k+'-place').value=s?s.k:'none';$(k+'-r').value=s?s.r:200;$(k+'-m').value=s?s.m:'all';$(k+'-r').disabled=$(k+'-m').disabled=!s}
+ $('pair').classList.toggle('one',!S.b);for(const[i,k]of[['colr','col'],['step','step'],['speed','speed'],['win','win'],['clk','clk'],['chart','chart'],['mapdo','mapdo'],['lo','lo'],['hi','hi']])$(i).value=S[k];$('share').checked=S.share;$('no10').checked=S.no10;$('share').disabled=S.chart==='depth'||S.chart==='mag';
+ $('dl').textContent=S.lo+' to '+S.hi+' km';$('ramp').style.background='linear-gradient(90deg,'+RAMP.map(c=>'rgb('+c+')')+')';const z={depth:['Surface','600 km deep'],time:['Earliest','Latest'],mag:['Magnitude 2.5','6.5']}[S.col];$('k0').textContent=z[0];$('k1').textContent=z[1];
+ for(const b of $('views').querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===(goal?goal:[S.yaw,S.pit]).join());$('spin').setAttribute('aria-pressed',spin);
+}
+function clock(){
+ const t=S.T;$('clock').textContent=S.clk==='cal'?(t>=END?'Dec 25, end of file':when(t)):Math.abs(t)<.001?'The biggest quakes':dur(t)+(t<0?' before':' after');$('scrub').value=(t-range[0])/(range[1]-range[0])*2000;$('scrub').setAttribute('aria-valuetext',$('clock').textContent);
+ $('play').textContent=run?'Pause':'Play';$('next').disabled=t>=range[1];$('prev').disabled=t<=range[0];
+}
+function draw(full){block('a');block('b');chart();world();clock();table();if(full){ui();detail()}}
+const change=(keep=true)=>{rebuild(keep);draw(1)};
+function pick(i){S.sel=i;S.bin=null;draw(1)}
+function move(k,q){S[k]={k:'custom',lo:q[LO],la:q[LA],r:S[k]?S[k].r:200,m:S[k]?S[k].m:'all'};change()}
+
+// ---- time
+const seq=()=>{const m=new Map();for(const k of'ab')if(R[k])for(const o of R[k].pts)if(o.u>=range[0])m.set(k+o.i,o);return[...m.values()].sort((a,b)=>a.u-b.u)};
+function step(d){run=false;if(S.step==='q'){const q=seq(),e=1e-6;let o;if(d>0)o=q.find(o=>o.u>S.T+e||(Math.abs(o.u-S.T)<=e&&false));else{const p=q.filter(o=>o.u<S.T-e);o=p[p.length-1]}if(o){S.T=o.u;S.sel=o.i;S.bin=null}else S.T=d>0?range[1]:range[0]}else S.T=Math.max(range[0],Math.min(range[1],S.T+d*S.step));draw(1)}
+const tick=t=>{if(!run)return;S.T=Math.min(range[1],S.T+Math.min(.1,(t-last)/1000)*S.speed);last=t;if(S.T>=range[1])run=false;draw(!run);if(run)requestAnimationFrame(tick)};
+$('play').onclick=()=>{run=!run;if(run){if(S.T>=range[1])S.T=range[0];last=performance.now();requestAnimationFrame(tick)}draw(1)};
+$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);$('scrub').oninput=e=>{run=false;S.T=range[0]+e.target.value/2000*(range[1]-range[0]);draw()};
+
+// ---- controls
+for(const k of'ab'){
+ $(k+'-place').append(...(k==='b'?[el('option','Nothing',{value:'none'})]:[]),...PLACES.map(p=>el('option',p[1],{value:p[0]})),el('option','Picked on the map',{value:'custom'}));$(k+'-r').append(...RAD.map(r=>el('option',r+' km',{value:r})));$(k+'-m').append(...MAGS.map(m=>el('option',m[1],{value:m[0]})));
+ $(k+'-place').onchange=e=>{const v=e.target.value;if(v==='none')S[k]=null;else if(v==='custom'){S.mapdo=k;$('world').scrollIntoView({behavior:calm?'auto':'smooth'})}else S[k]=place(v,0,S[k]&&S[k].m);S.bin=null;change()};
+ $(k+'-r').onchange=e=>{S[k].r=+e.target.value;change()};$(k+'-m').onchange=e=>{S[k].m=e.target.value;change()};
+ const c=$('c'+k),tp=$('t'+k),at=e=>{const r=c.getBoundingClientRect();let b=null,bd=1e9;for(const s of shown[k]){const d=Math.hypot(s.x-(e.clientX-r.left),s.y-(e.clientY-r.top))-s.r*.6;if(d<8&&d<=bd){bd=d;b=s}}return b};
+ const tipAt=s=>{if(!s){tp.style.display='none';return}const q=s.o.q;tp.replaceChildren(el('b','Magnitude '+q[M].toFixed(1)),el('div',depthT(q)),el('div',when(q[H])));tp.style.display='block';tp.style.left=Math.max(4,Math.min(s.x+14,c.clientWidth-tp.offsetWidth-4))+'px';tp.style.top=Math.max(4,s.y-tp.offsetHeight-12)+'px'};
+ c.onpointerdown=e=>{drag=[e.clientX,e.clientY,S.yaw,S.pit,false];c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(!drag){if(!run)tipAt(at(e));return}const dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(drag[4]||Math.hypot(dx,dy)>5){drag[4]=true;goal=null;tipAt();S.yaw=drag[2]-dx*.4;S.pit=Math.max(0,Math.min(90,drag[3]+dy*.4));block('a');block('b');ui()}};
+ c.onpointerup=e=>{if(drag&&!drag[4]){const s=at(e);if(s){pick(s.i);tipAt(s)}else tipAt()}drag=null};c.onpointercancel=()=>drag=null;c.onpointerleave=()=>{if(!drag)tipAt()};
+ c.onkeydown=e=>{const m={ArrowLeft:[-6,0],ArrowRight:[6,0],ArrowUp:[0,6],ArrowDown:[0,-6]}[e.key];if(!m)return;e.preventDefault();goal=null;S.yaw+=m[0];S.pit=Math.max(0,Math.min(90,S.pit+m[1]));block('a');block('b');ui()};
+}
+let turning=false;const turn=()=>{let more=false;if(goal){const a=goal[0]-S.yaw,b=goal[1]-S.pit;if(calm||Math.hypot(a,b)<.4){[S.yaw,S.pit]=goal;goal=null;ui()}else{S.yaw+=a*.12;S.pit+=b*.12;more=true}}if(spin){if(!drag)S.yaw=(S.yaw+.3)%360;more=true}block('a');block('b');if(more)requestAnimationFrame(turn);else turning=false},go=()=>{if(!turning){turning=true;requestAnimationFrame(turn)}};
+$('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;for(const t of['ta','tb'])$(t).style.display='none';if(b.id==='spin'){spin=!spin;if(spin&&(S.pit>70||S.pit<8))goal=[S.yaw,24]}else{spin=false;S.yaw=((S.yaw+180)%360+360)%360-180;goal=b.dataset.v.split(',').map(Number)}ui();go()};
+for(const[i,k,f]of[['colr','col',0],['step','step',0],['speed','speed',0],['win','win',0],['mapdo','mapdo',0],['chart','chart',0],['clk','clk',1]])$(i).onchange=e=>{S[k]=e.target.value;S.bin=null;if(f){run=false;rebuild(false)}draw(1)};
+$('share').onchange=e=>{S.share=e.target.checked;draw(1)};$('no10').onchange=e=>{S.no10=e.target.checked;change()};
+$('lo').oninput=e=>{S.lo=Math.min(+e.target.value,S.hi-10);change()};$('hi').oninput=e=>{S.hi=Math.max(+e.target.value,S.lo+10);change()};
+$('cc').onclick=e=>{const r=$('cc').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=14;for(const m of marks){const d=m.x0!=null?(x>=m.x0-2&&x<=m.x1+2&&y>=m.y0-4&&y<=m.y1+20?Math.abs(x-(m.x0+m.x1)/2):99):Math.hypot(m.x-x,m.y-y);if(d<bd){bd=d;b=m}}if(!b)return;if(b.bin){S.bin=b.bin;S.sel=null;draw(1)}else pick(b.i)};
+$('cw').onclick=e=>{const r=$('cw').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=12;for(const s of shown.w){const d=Math.hypot(s.x-x,s.y-y);if(d<=bd){bd=d;b=s}}if(S.mapdo==='read'){if(b)pick(b.i)}else{const k=S.mapdo,q=b?E[b.i]:null,p=[];p[LO]=q?q[LO]:((x/r.width*360+20+180)%360)-180;p[LA]=q?q[LA]:Math.max(-80,LAT0-y/r.height*(LAT0-LAT1));if(b)S.sel=b.i;move(k,p)}const t=$('tw');if(b){t.replaceChildren(el('b','Magnitude '+E[b.i][M].toFixed(1)),el('div',E[b.i][PL]),el('div',depthT(E[b.i])));t.style.display='block';t.style.left=Math.max(4,Math.min(b.x+12,r.width-t.offsetWidth-4))+'px';t.style.top=Math.max(4,b.y-t.offsetHeight-12)+'px'}else t.style.display='none'};
+$('cw').onpointerleave=()=>$('tw').style.display='none';
+$('pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;run=false;spin=false;goal=null;S={...DEF,...PRE[b.dataset.p]()};change(false)};
+
+const get=async(f,note)=>{const r=await fetch(f);if(!r.ok)throw Error(f);if(note&&r.body){const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;$('msg').textContent='Loading quakes… '+Math.round(n/1024)+' KB'}return JSON.parse(await new Blob(ch).text())}return r.json()};
+async function start(old){
+ S={...DEF,...PRE.stories(),...(old&&old.S||{})};
+ try{E=await get('quakes.json',1)}catch(x){$('msg').textContent='The quake data didn’t load. Reload the page to try again.';return}
+ $('msg').remove();if(S.sel==null&&!S.bin)S.sel=E.reduce((b,q,i)=>q[M]>E[b][M]?i:b,0);rebuild(!!old);
+ const ro=new ResizeObserver(()=>draw());for(const i of['ca','cb','cc','cw'])ro.observe($(i));draw(1);document.fonts?.ready.then(()=>draw());
+ Promise.all([get('land.json'),get('islands.json').catch(()=>[])]).then(([a,b])=>{LAND=a.map(unwrap);ISLE=b.map(unwrap);R={a:null,b:null};change()}).catch(()=>{});
+}
+window.claude?.hot?.snapshot?.(()=>({S}));
+if(window.claude?.hot?.ready)window.claude.hot.ready(d=>start(d&&d.S?d:null));else start(window.claude?.hot?.data?.S?window.claude.hot.data:null);
+}
+</script>
+</body></html>
