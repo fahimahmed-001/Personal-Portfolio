@@ -31,3 +31,13 @@ Data source: NASA Exoplanet Archive.
 **[Open the live page](https://fahimahmed-001.github.io/Personal-Portfolio/projects/03-where-work-hurts/)** · [Instructions and code](https://github.com/fahimahmed-001/Personal-Portfolio/tree/main/projects/03-where-work-hurts)
 
 Data source: OSHA Severe Injury Reports.
+
+## Project 04: Injury Patterns in Emerging Industries
+
+How workers get hurt in solar, wind, warehousing and battery making, compared with 149 other industries in 3D, with confidence intervals.
+
+[![3D map of industries placed by how their workers get hurt](projects/04-injury-patterns-emerging-industries/preview.png)](https://fahimahmed-001.github.io/Personal-Portfolio/projects/04-injury-patterns-emerging-industries/)
+
+**[Open the live page](https://fahimahmed-001.github.io/Personal-Portfolio/projects/04-injury-patterns-emerging-industries/)** · [Instructions and code](https://github.com/fahimahmed-001/Personal-Portfolio/tree/main/projects/04-injury-patterns-emerging-industries)
+
+Data source: OSHA Severe Injury Reports.
