@@ -21,3 +21,13 @@ Data source: US Geological Survey and contributing networks.
 **[Open the live page](https://fahimahmed-001.github.io/Personal-Portfolio/projects/02-planets-overhead/)** · [Instructions and code](https://github.com/fahimahmed-001/Personal-Portfolio/tree/main/projects/02-planets-overhead)
 
 Data source: NASA Exoplanet Archive.
+
+## Project 03: Where Work Hurts
+
+107,683 severe work injuries mapped onto a human body. Guess the most injured part, then explore by body part, cause and industry.
+
+[![Human body shaded by share of work injuries](projects/03-where-work-hurts/preview.png)](https://fahimahmed-001.github.io/Personal-Portfolio/projects/03-where-work-hurts/)
+
+**[Open the live page](https://fahimahmed-001.github.io/Personal-Portfolio/projects/03-where-work-hurts/)** · [Instructions and code](https://github.com/fahimahmed-001/Personal-Portfolio/tree/main/projects/03-where-work-hurts)
+
+Data source: OSHA Severe Injury Reports.
