@@ -1,6 +1,6 @@
 # Personal Portfolio
 
-Interactive data projects by Fahim Ahmed on workplace safety, earthquakes and exoplanets. Each one opens in your browser with nothing to install, and each has its own repository.
+Interactive data projects by Fahim Ahmed on workplace safety, carbon accounting, earthquakes and exoplanets. Each one opens in your browser with nothing to install, and each has its own repository.
 
 ## Project 01: Earthquake Explorer
 
@@ -33,6 +33,14 @@ How workers get hurt in solar, wind, warehousing and battery making, compared wi
 [![3D map of industries placed by how their workers get hurt](projects/04-injury-patterns-emerging-industries/preview.png)](https://fahimahmed-001.github.io/injury-patterns-emerging-industries/)
 
 **[Open the live page](https://fahimahmed-001.github.io/injury-patterns-emerging-industries/)** · [Instructions and code](https://github.com/fahimahmed-001/injury-patterns-emerging-industries)
+
+## Project 05: TraceCO2e
+
+Free carbon accounting tool for Scope 1, 2 and 3. Enter fuel, electricity and value-chain data, and see the emission factor and source behind each result. Includes electricity data for 200+ countries. It also has bulk upload, supplier requests, target tracking, and Word and Excel reports. It is a calculation aid, so results are not assured or verified.
+
+[![TraceCO2e carbon accounting app showing example Scope 1, 2 and 3 results](projects/05-traceco2e/preview.png)](https://calculate-ghg.streamlit.app/)
+
+**[Open the live app](https://calculate-ghg.streamlit.app/)** · [Instructions and code](https://github.com/fahimahmed-001/GHG-Calculator-)
 
 ## My role
 
